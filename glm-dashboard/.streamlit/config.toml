@@ -1,6 +1,5 @@
-# Aktifkan bagian di bawah ini jika menjalankan di lokal/VPS dan butuh batas upload > 200 MB:
-# [server]
-# maxUploadSize = 5120
+[server]
+maxUploadSize = 2048
 
 [theme]
 font = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap"

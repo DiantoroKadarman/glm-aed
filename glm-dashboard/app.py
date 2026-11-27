@@ -323,7 +323,7 @@ def persist_upload_temporarily(uploaded_file: Any) -> str:
     return tmp.name
 
 
-@st.cache_data(show_spinner="Membaca metadata NetCDF...", max_entries=3)
+@st.cache_data(show_spinner="Membaca metadata NetCDF...", max_entries=3, ttl=1800)
 def load_glm_metadata(file_path: str, file_sig: str) -> Dict[str, Any]:
     """
     Load only metadata, time axis, and z-depths from a GLM-AED output.nc file.
@@ -375,7 +375,7 @@ def load_glm_metadata(file_path: str, file_sig: str) -> Dict[str, Any]:
     }
 
 
-@st.cache_data(show_spinner=False, max_entries=16)
+@st.cache_data(show_spinner=False, max_entries=16, ttl=1800)
 def load_variable_array(file_path: str, file_sig: str, var_name: str) -> np.ndarray:
     """Lazy-load a single variable array from NetCDF on demand."""
     with netcdf_file(file_path, mmap=True) as nc:
@@ -383,7 +383,7 @@ def load_variable_array(file_path: str, file_sig: str, var_name: str) -> np.ndar
     return clean_fill_values(raw)
 
 
-@st.cache_data(show_spinner=False, max_entries=12)
+@st.cache_data(show_spinner=False, max_entries=12, ttl=1800)
 def get_interpolated_2d_grid(
     file_path: str,
     file_sig: str,
