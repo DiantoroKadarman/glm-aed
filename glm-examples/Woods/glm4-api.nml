@@ -1,0 +1,277 @@
+! ==============================================================================
+! PANDUAN LENGKAP KONFIGURASI GLM (General Lake Model v4)
+! File ini adalah "pusat kendali" simulasi fisika & kualitas air danau.
+! Tanda seru (!) berarti komentar/catatan (tidak akan dibaca oleh mesin GLM).
+! ==============================================================================
+
+!-------------------------------------------------------------------------------
+! 1. PENGATURAN UMUM & STRUKTUR LAPISAN AIR (&glm_setup)
+! GLM membagi air danau menjadi lapisan-lapisan horizontal tipis (seperti kue lapis).
+!-------------------------------------------------------------------------------
+&glm_setup
+   sim_name = 'Simulation'       ! Judul simulasi (bebas)
+   max_layers = 500              ! Jumlah maksimal lapisan air vertikal yang diizinkan
+   min_layer_vol = 0.025         ! Volume minimal 1 lapisan air (satuan: x1000 m3 -> 0.025 = 25 m3)
+   min_layer_thick = 0.15        ! Ketebalan minimal 1 lapisan air (satuan: meter). Jika lebih tipis, digabung.
+   max_layer_thick = 1.50        ! Ketebalan maksimal 1 lapisan air (satuan: meter). Jika lebih tebal, dipecah.
+   density_model = 1             ! Rumus massa jenis air (1 = TEOS-10/UNESCO standar air tawar-asin)
+/
+
+!-------------------------------------------------------------------------------
+! 2. PENGATURAN PENCAMPURAN & PENGADUKAN AIR (&mixing)
+! Mengatur seberapa mudah lapisan air teraduk oleh angin dan panas (kunci kalibrasi termoklin).
+! Semua koefisien (coef_*) di bawah TIDAK BERSATUAN (koefisien efisiensi 0.0 - 1.0+).
+!-------------------------------------------------------------------------------
+&mixing
+  surface_mixing = 1             ! Metode pengadukan permukaan (1 = model energi kinetik turbulen standar)
+  coef_mix_conv = 0.125          ! Efisiensi pengadukan akibat pendinginan malam/konveksi termal
+  coef_wind_stir = 0.23          ! Efisiensi pengadukan akibat tiupan angin di permukaan
+  coef_mix_shear = 0.2           ! Efisiensi pengadukan akibat geseran arus antar-lapisan
+  coef_mix_turb = 0.51           ! Efisiensi efek turbulensi tak tunak (unsteady turbulence)
+  coef_mix_KH = 0.3              ! Efisiensi gelombang pecah internal (Kelvin-Helmholtz billows)
+  deep_mixing = 2                ! Metode pengadukan air dalam/hipolimnion (2 = Weinstock/stabilitas lokal)
+  coef_mix_hyp = 0.5             ! Efisiensi pengadukan di lapisan air dalam (hipolimnion)
+  diff = 0.                      ! Difusivitas molekuler latar belakang tambahan (satuan: m2/s)
+/
+
+!-------------------------------------------------------------------------------
+! 3. PENGATURAN KUALITAS AIR & EKOLOGI (&wq_setup)
+! Menghubungkan mesin fisika GLM dengan modul biokimia/ekologi (oksigen, nutrien, alga, dll).
+!-------------------------------------------------------------------------------
+&wq_setup
+   wq_lib = 'api'                ! Pilih library/mesin kualitas air: 'api' (GLM4 modern) atau 'aed' (klasik)
+   wq_nml_file = 'aed/aed.nml'   ! Alamat file konfigurasi modul biokimia (oksigen, alga, nutrien, kerang)
+   ode_method = 1                ! Metode numerik pemecahan persamaan diferensial (1 = Explicit Euler)
+   split_factor = 1              ! Berapa kali hitungan kualitas air dijalankan per 1 langkah waktu fisika
+   bioshade_feedback = .true.    ! .true. = kekeruhan akibat alga ikut menghalangi cahaya matahari (mempengaruhi suhu)
+   repair_state = .true.         ! .true. = pengaman otomatis jika ada konsentrasi kimia yang minus/error
+!  mobility_off = .false.        ! Matikan pergerakan vertikal (tenggelam/mengapung) partikel & alga
+!  multi_ben = .true.            ! Aktifkan interaksi bentik di semua lapisan lereng danau
+!   benthic_mode = 1             ! (Diatur di &sediment di bawah)
+/
+
+!-------------------------------------------------------------------------------
+! 4. MORFOMETRI / BENTUK MANGKUK DANAU (&morphometry)
+! Menjelaskan lokasi geografis serta bentuk/ukuran fisik mangkuk danau (batimetri).
+!-------------------------------------------------------------------------------
+&morphometry
+   lake_name  = 'WoodsLake'      ! Nama danau
+   latitude   = 42               ! Garis lintang (derajat; + Utara, - Selatan. Indonesia biasanya minus)
+   longitude  = 147              ! Garis bujur (derajat; + Timur, - Barat)
+   base_elev  = 732.2029,        ! Elevasi dasar terdalam danau (meter di atas permukaan laut / mdpl)
+   crest_elev = 737.7029,        ! Elevasi bibir/puncak bendungan maksimal danau (mdpl)
+   bsn_len    = 4873.6500,       ! Panjang maksimum badan danau di permukaan puncak (meter)
+   bsn_wid    = 4114.2830,       ! Lebar maksimum badan danau di permukaan puncak (meter)
+   bsn_vals   = 12,              ! Jumlah titik kedalaman yang digunakan untuk menggambar kurva mangkuk danau
+   ! KENAPA H DAN A BERDERET 12 ANGKA?
+   ! Karena GLM butuh "kurva hipsografi" (hubungan tinggi air vs luas permukaannya) untuk menghitung
+   ! volume air danau secara akurat di setiap ketinggian. Angka di A dan H berpasangan 1-per-1
+   ! dari titik paling dasar (pasangan ke-1) hingga puncak bendungan (pasangan ke-12).
+   !   A = Luas Permukaan (m2) -> dari dasar sempit (400 m2) melebar ke puncak (12.395.200 m2)
+   A = 400,989600,6338400,7461200,9056800,9638800,10522000,10888000,11172400,11500400,11949600,12395200,
+   !   H = Ketinggian/Elevasi (mdpl) -> naik tiap 0.5 meter dari dasar (732.2029 m) ke puncak (737.7029 m)
+   H = 732.2029,732.7029,733.2029,733.7029,734.2029,734.7029,735.2029,735.7029,736.2029,736.7029,737.2029,737.7029,
+/
+
+!-------------------------------------------------------------------------------
+! 5. PENGATURAN WAKTU SIMULASI (&time)
+! Mengatur kapan simulasi dimulai, selesai, dan seberapa rapat langkah hitungannya.
+!-------------------------------------------------------------------------------
+&time
+   timefmt  = 3                  ! Format penentuan durasi (2 = pakai start & stop; 3 = pakai start & num_days)
+   start    = '2011-07-01 00:00:00'  ! Tanggal & jam mulai simulasi
+   stop     = '2013-07-01 00:00:00'  ! Tanggal & jam selesai simulasi
+   dt       = 3600.0             ! Langkah waktu (time step) dalam detik (3600 detik = hitung setiap 1 jam)
+   num_days = 730                ! Total hari simulasi (730 hari = 2 tahun)
+   !timezone = 7.0               ! Zona waktu (WIB = +7.0)
+/
+
+!-------------------------------------------------------------------------------
+! 6. PENGATURAN FILE HASIL / OUTPUT (&output)
+! Mengatur lokasi penyimpanan hasil simulasi (NetCDF & file Excel/CSV).
+!-------------------------------------------------------------------------------
+&output
+   out_dir = 'output'            ! Nama folder tujuan hasil (output/)
+   out_fn = 'output'             ! Nama file NetCDF utama -> menghasilkan output/output.nc
+   nsave = 6                     ! Frekuensi simpan data (6 = simpan setiap 6 kali dt -> 6 jam sekali)
+   ! File CSV ringkasan harian danau
+   csv_lake_fname = 'lake'       ! Menghasilkan output/lake.csv (tinggi air, volume, suhu permukaan, dll)
+   ! File CSV spesifik di kedalaman/titik tertentu
+   csv_point_nlevs = 1           ! Jumlah titik kedalaman yang ingin diekstrak ke CSV
+   csv_point_fname = 'WQ_'       ! Awalan nama file -> menghasilkan output/WQ_ben.csv atau WQ_0.csv
+   csv_point_at = 0.             ! Ketinggian titik ekstraksi (meter dari dasar)
+   csv_point_nvars = 6           ! Jumlah variabel yang diambil (di bawah hanya 6 teratas yang masuk ke CSV!)
+   csv_point_vars = 'temp',
+                    'salt',
+	            'BIV_filtfrac'
+                    'BIV_net_c',
+				'Uorb'
+					'Taub'
+                    'SIL_rsi',
+                    'NIT_amm',
+                    'NIT_nit',
+                    'PHS_frp',
+                    'OGM_don',
+                    'OGM_pon',
+                    'OGM_dop',
+                    'OGM_pop',
+                    'OGM_doc',
+                    'OGM_poc',
+                    'PHY_green',
+                    'PHY_crypto',
+                    'PHY_diatom'
+
+   ! File CSV aliran keluar (outlet) & limpasan (overflow)
+   csv_outlet_allinone = .false. ! .false. = tiap pintu keluar dibuatkan file CSV sendiri
+   csv_outlet_fname = 'outlet_'  ! Awalan nama file -> output/outlet_00.csv
+   csv_outlet_nvars = 17         ! Jumlah variabel kualitas air yang dicatat di air keluaran
+   csv_outlet_vars = 'flow',
+                     'temp',
+                     'salt',
+                     'OXY_oxy',
+                     'SIL_rsi',
+                     'NIT_amm',
+                     'NIT_nit',
+                     'PHS_frp',
+                     'OGM_don',
+                     'OGM_pon',
+                     'OGM_dop',
+                     'OGM_pop',
+                     'OGM_doc',
+                     'OGM_poc',
+                     'PHY_green',
+                     'PHY_crypto',
+                     'PHY_diatom'
+   csv_ovrflw_fname = "overflow" ! File CSV air yang meluap melewati bibir bendungan
+
+/
+
+!-------------------------------------------------------------------------------
+! 7. KONDISI AWAL HARI KE-0 (&init_profiles)
+! "Potret awal" kondisi air danau pada detik pertama sebelum simulasi berjalan.
+!-------------------------------------------------------------------------------
+&init_profiles
+    lake_depth  = 9.1            ! Kedalaman total air danau pada hari ke-0 (meter)
+    num_depths  = 2              ! Jumlah titik kedalaman yang diukur untuk profil awal
+    the_depths  = 1.0,9.0        ! Titik kedalaman pengukuran: di kedalaman 1.0 m (atas) & 9.0 m (dasar)
+    ! Profil Awal Fisika GLM
+    the_temps   = 5.10,5.10      ! Suhu awal di kedalaman 1m & 9m (derajat Celcius)
+    the_sals    = 0.5, 0.5       ! Salinitas awal di kedalaman 1m & 9m (g/kg atau psu)
+    ! Profil Awal Kualitas Air (WQ)
+    num_wq_vars = 2              ! Jumlah variabel kimia awal yang ditentukan manual
+    wq_names =      'OXY_oxy',   ! Nama variabel ke-1: Oksigen terlarut (satuan: mmol/m3)
+					'TRC_ss1'    ! Nama variabel ke-2: Padatan tersuspensi/tracer (mmol/m3 atau g/m3)
+    wq_init_vals =  200.1, 200.2 ! Baris 1 = OXY_oxy di kedalaman 1m (200.1) & 9m (200.2)
+                    6.2, 6.2     ! Baris 2 = TRC_ss1 di kedalaman 1m (6.2) & 9m (6.2)
+/
+
+!-------------------------------------------------------------------------------
+! 8. METEOROLOGI / CUACA (&meteorology)
+! Mengatur file data cuaca dan faktor koreksi kalibrasi cuaca.
+!-------------------------------------------------------------------------------
+&meteorology
+   met_sw      = .TRUE.          ! Aktifkan pengaruh cuaca permukaan (.TRUE. = aktif)
+   lw_type     = 'LW_CC'         ! Tipe input radiasi gelombang panjang ('LW_CC' = dihitung dari tutupan awan)
+   rain_sw     = .false.         ! .false. = abaikan kandungan kimia air hujan
+   atm_stab    = .false.         ! .false. = tidak pakai koreksi stabilitas atmosfer non-netral
+   !catchrain   = .true.
+   !rad_mode    = 1
+   !albedo_mode = 1
+   cloud_mode  = 1               ! Rumus perhitungan tutupan awan (1 = Ido & Jackson)
+   !-- Lokasi File Data Cuaca
+   subdaily    = .true.          ! .true. = data cuaca berformat jam-jaman (sub-harian), .false. = harian
+   meteo_fl    = 'bcs/Woods2002-2013_met.csv' ! Alamat file CSV cuaca (radiasi, suhu, angin, hujan)
+   ! Faktor pengali kalibrasi cuaca (tanpa satuan; 1.0 = pakai data asli apa adanya)
+   wind_factor = 1.0             ! Pengali kecepatan angin (m/s di CSV)
+   sw_factor = 1.4               ! Pengali radiasi matahari (W/m2 di CSV; 1.4 = dinaikkan 40%)
+   lw_factor = 1.0               ! Pengali radiasi gelombang panjang (W/m2 di CSV)
+   at_factor = 1.0               ! Pengali suhu udara (C di CSV)
+   rh_factor = 1.0               ! Pengali kelembapan relatif (% di CSV)
+   rain_factor = 1               ! Pengali curah hujan (m/hari di CSV)
+   !-- Koefisien transfer atmosfer (tanpa satuan)
+   ce = 0.0013                   ! Koefisien transfer panas laten (penguapan/evaporasi)
+   ch = 0.0013                   ! Koefisien transfer panas sensibel (konduksi udara-air)
+   cd = 0.0013                   ! Koefisien gesekan angin (wind drag) di permukaan air
+   !rain_threshold = 0.001
+   !runoff_coef    = 0.0
+/
+
+!-------------------------------------------------------------------------------
+! 9. PENETRASI CAHAYA MATAHARI (&light)
+! Mengatur seberapa jauh sinar matahari menembus kedalaman air (kejernihan air).
+!-------------------------------------------------------------------------------
+&light
+   light_mode = 0                ! Mode perhitungan cahaya (0 = standar Beer-Lambert dengan 1 koefisien Kw)
+   n_bands = 4                   ! Jumlah pita spektrum gelombang cahaya
+   light_extc = 1.0, 0.5, 2.0, 4.0      ! Koefisien serapan per pita spektrum (1/m)
+   energy_frac = 0.51, 0.45, 0.035, 0.005 ! Proporsi energi tiap pita spektrum
+   Benthic_Imin = 0.10           ! Batas intensitas cahaya minimum di dasar (W/m2)
+   Kw = 0.8                      ! Koefisien kepunahan cahaya/kekeruhan air (satuan: 1/m). Makin keruh = makin besar.
+/
+
+!-------------------------------------------------------------------------------
+! 10. MODEL RADIASI LANGIT CERAH (&bird_model)
+! Parameter atmosfer untuk menghitung radiasi matahari teoritis saat langit cerah.
+!-------------------------------------------------------------------------------
+&bird_model
+  AP = 973                       ! Tekanan atmosfer rata-rata (milibar / hPa)
+  Oz = 0.279                     ! Konsentrasi ozon atmosfer (atm-cm)
+  WatVap = 1.1                   ! Total uap air atmosfer (atm-cm)
+  AOD500 = 0.033                 ! Aerosol Optical Depth di panjang gelombang 500 nm (tanpa satuan)
+  AOD380 = 0.038                 ! Aerosol Optical Depth di panjang gelombang 380 nm (tanpa satuan)
+  Albedo = 0.2                   ! Albedo (daya pantul permukaan tanah/sekitar; tanpa satuan)
+/
+
+!-------------------------------------------------------------------------------
+! 11. ALIRAN SUNGAI MASUK (&inflow)
+! Menghubungkan danau dengan data debit sungai yang mengalir masuk.
+!-------------------------------------------------------------------------------
+&inflow
+   num_inflows    = 1            ! Jumlah sungai yang masuk ke danau
+   names_of_strms = 'Riv1'       ! Nama sungai ke-1
+   !subm_flag      = .false.
+   strm_hf_angle  = 65.0         ! Setengah sudut penampang alur sungai (derajat)
+   strmbd_slope   = 2.0          ! Kemiringan dasar sungai saat masuk ke danau (derajat)
+   strmbd_drag    = 0.0160       ! Koefisien kekasaran/gesekan dasar sungai (tanpa satuan)
+   inflow_factor  = 0.5          ! Pengali debit masuk (0.5 = debit di file CSV dikalikan setengahnya)
+   inflow_fl      = 'bcs/inflow_inf1_2002_2013.csv' ! File CSV data aliran masuk
+   inflow_varnum  = 3            ! Jumlah kolom data di file CSV (selain tanggal)
+   inflow_vars    =   'FLOW',    ! Kolom 1: Debit air (m3/s)
+                      'TEMP',    ! Kolom 2: Suhu air sungai (derajat Celcius)
+                      'SALT',    ! Kolom 3: Salinitas air sungai (g/kg atau psu)
+   coef_inf_entrain = 0.         ! Koefisien pencampuran (entrainment) air sungai dengan air danau saat tenggelam
+!  time_fmt = 'YYYY-MM-DD hh:mm:ss'
+/
+
+!-------------------------------------------------------------------------------
+! 12. ALIRAN KELUAR / PINTU BENDUNGAN (&outflow)
+! Mengatur debit air yang keluar dari danau melalui bendungan/pompa/outlet.
+!-------------------------------------------------------------------------------
+&outflow
+   num_outlet   = 1              ! Jumlah pintu/saluran keluar
+   !flt_off_sw   = .false.
+   outlet_type  = 1              ! Tipe outlet (1 = elevasi tetap; 2 = mengapung di permukaan, dll)
+   outl_elvs    = 735            ! Posisi ketinggian elevasi pintu keluar (mdpl)
+   bsn_len_outl = 799            ! Panjang danau pada ketinggian pintu keluar (meter)
+   bsn_wid_outl = 399            ! Lebar danau pada ketinggian pintu keluar (meter)
+   outflow_fl   = 'bcs/outflow_inf1_1999_2014.csv' ! File CSV debit air keluar (FLOW dalam m3/s)
+   outflow_factor = 1.0          ! Faktor pengali debit keluar (1.0 = sesuai data CSV)
+/
+
+!-------------------------------------------------------------------------------
+! 13. ZONA SEDIMEN & PANAS DASAR DANAU (&sediment)
+! Mengatur suhu tanah di dasar danau serta pembagian zona kedalaman sedimen.
+!-------------------------------------------------------------------------------
+&sediment
+  sed_heat_Ksoil = 0.0           ! Konduktivitas termal tanah dasar (W/(m*C)). 0.0 = pertukaran panas tanah mati.
+  sed_temp_depth = 0.2           ! Ketebalan lapisan aktif sedimen (meter)
+  sed_temp_mean = 5,10,20        ! Suhu rata-rata tahunan sedimen di tiap zona (derajat Celcius)
+  sed_temp_amplitude = 6,8,10    ! Amplitudo/simpangan suhu musiman sedimen (derajat Celcius)
+  sed_temp_peak_doy = 80, 70, 60 ! Hari ke berapa dalam setahun suhu sedimen mencapai puncaknya (1-365)
+  benthic_mode = 1               ! Mode sedimen (1 = 1-box seragam seluruh danau; 2 = multi-zona bertingkat)
+! n_zones = 3
+  n_zones = 0                    ! Jumlah zona sedimen (jika 0 saat pakai 'api', otomatis fallback ke 1 zona)
+  zone_heights     = 2.,  4.,  5.      ! Batas ketinggian tiap zona diukur dari dasar danau (meter)
+  sed_reflectivity = 0.1, 0.01, 0.01   ! Daya pantul cahaya dari dasar sedimen (tanpa satuan)
+  sed_roughness    = 0.1, 0.01, 0.01   ! Kekasaran permukaan sedimen (tanpa satuan)
+/

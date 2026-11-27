@@ -1,0 +1,58 @@
+[server]
+# Maksimum ukuran upload file (dalam MB) — 5120 MB = 5 GB
+maxUploadSize = 5120
+
+[theme]
+font = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap"
+headingFont = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap"
+codeFont = "'Geist Mono':https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap"
+baseFontSize = 14
+baseFontWeight = 400
+codeFontSize = "13px"
+headingFontSizes = ["24px", "18px", "15px", "14px", "13px", "12px"]
+headingFontWeights = [650, 600, 600, 600, 500, 500]
+metricValueFontSize = "1.65rem"
+metricValueFontWeight = 650
+baseRadius = "0.85rem"
+buttonRadius = "0.75rem"
+showWidgetBorder = true
+showSidebarBorder = true
+linkUnderline = false
+
+[theme.light]
+primaryColor = "#2563EB"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6FA"
+codeBackgroundColor = "#F4F6FA"
+textColor = "#0F172A"
+linkColor = "#2563EB"
+borderColor = "#E2E8F0"
+dataframeBorderColor = "#E2E8F0"
+dataframeHeaderBackgroundColor = "#F4F6FA"
+dataframeHeaderTextColor = "#475569"
+chartCategoricalColors = ["#2563EB", "#0284C7", "#4F46E5", "#0EA5E9", "#6366F1", "#64748B"]
+
+[theme.dark]
+primaryColor = "#60A5FA"
+backgroundColor = "#0B0F17"
+secondaryBackgroundColor = "#131A26"
+codeBackgroundColor = "#131A26"
+textColor = "#F1F5F9"
+linkColor = "#93C5FD"
+borderColor = "#1E293B"
+dataframeBorderColor = "#1E293B"
+dataframeHeaderBackgroundColor = "#111827"
+dataframeHeaderTextColor = "#94A3B8"
+chartCategoricalColors = ["#60A5FA", "#38BDF8", "#818CF8", "#93C5FD", "#A5B4FC", "#94A3B8"]
+
+[theme.light.sidebar]
+backgroundColor = "#F8FAFC"
+secondaryBackgroundColor = "#EEF2F7"
+borderColor = "#E2E8F0"
+primaryColor = "#2563EB"
+
+[theme.dark.sidebar]
+backgroundColor = "#080B11"
+secondaryBackgroundColor = "#131A26"
+borderColor = "#1E293B"
+primaryColor = "#60A5FA"
