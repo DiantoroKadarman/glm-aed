@@ -402,7 +402,7 @@ def get_interpolated_2d_grid(
 
 def main() -> None:
     st.set_page_config(
-        page_title="GLM-AED Output Explorer",
+        page_title="GLM Dashboard",
         layout="wide",
     )
 
@@ -420,22 +420,27 @@ def main() -> None:
     )
 
     # --- Sidebar ---
+    is_cloud = os.path.exists("/mount/src")
+
     st.sidebar.header("1. Sumber Data")
     uploaded_nc = st.sidebar.file_uploader(
-        "Unggah file output.nc (maks. 5 GB)",
+        "Unggah file output.nc",
         type=["nc"],
+        key="sidebar_uploader",
         help="File disimpan sementara selama sesi aktif dan otomatis dihapus saat sesi berakhir atau direset.",
     )
 
-    if uploaded_nc is None and "_temp_upload_path" in st.session_state:
+    if uploaded_nc is None and st.session_state.get("welcome_uploader") is None and "_temp_upload_path" in st.session_state:
         cleanup_session_temp_file()
 
-    local_path_input = st.sidebar.text_input(
-        "Atau path lokal file .nc (instan tanpa upload)",
-        value="",
-        placeholder="mis. D:/simulasi/output.nc",
-        help="Opsional: untuk file lokal sangat besar (>1 GB), membaca langsung dari path lokal lebih cepat tanpa proses upload.",
-    ).strip().strip('"')
+    local_path_input = ""
+    if not is_cloud:
+        local_path_input = st.sidebar.text_input(
+            "Atau path lokal file .nc (mode lokal)",
+            value="",
+            placeholder="mis. D:/simulasi/output.nc",
+            help="Opsional: untuk menjalankan di komputer lokal tanpa proses upload.",
+        ).strip().strip('"')
 
     example_files = discover_example_files()
     selected_example_label = None
@@ -452,9 +457,12 @@ def main() -> None:
     source_name = ""
     is_temp_upload = False
 
-    if uploaded_nc is not None:
-        active_path = persist_upload_temporarily(uploaded_nc)
-        source_name = uploaded_nc.name
+    welcome_nc = st.session_state.get("welcome_uploader")
+    effective_upload = uploaded_nc if uploaded_nc is not None else welcome_nc
+
+    if effective_upload is not None:
+        active_path = persist_upload_temporarily(effective_upload)
+        source_name = effective_upload.name
         is_temp_upload = True
     elif local_path_input:
         if os.path.isfile(local_path_input):
@@ -473,7 +481,34 @@ def main() -> None:
             st.rerun()
 
     if active_path is None:
-        st.info("Silakan unggah file `output.nc`, masukkan path lokal, atau pilih contoh simulasi di sidebar.")
+        st.title("GLM Dashboard", anchor=False)
+        st.caption("Dashboard interaktif untuk analisis dan visualisasi hasil simulasi model danau GLM-AED (`output.nc`).")
+
+        with st.container(border=True):
+            st.subheader("Selamat Datang")
+            st.markdown(
+                "Belum ada data simulasi yang dimuat. Silakan unggah file **`output.nc`** hasil simulasi GLM-AED Anda di bawah ini (atau melalui panel sidebar di sebelah kiri) untuk mulai mengeksplorasi data."
+            )
+            st.file_uploader(
+                "Unggah file output.nc untuk memulai",
+                type=["nc"],
+                key="welcome_uploader",
+                help="File hanya diproses sementara selama sesi aktif.",
+            )
+
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            with st.container(border=True):
+                st.markdown("**Ringkasan Simulasi**")
+                st.caption("Menampilkan durasi simulasi, rentang tanggal, kedalaman maksimum danau, serta katalog lengkap variabel NetCDF.")
+        with c2:
+            with st.container(border=True):
+                st.markdown("**Heatmap Profil Kedalaman (2D)**")
+                st.caption("Visualisasi interaktif perubahan suhu, oksigen, dan kualitas air terhadap kedalaman dan waktu.")
+        with c3:
+            with st.container(border=True):
+                st.markdown("**Grafik Time-Series & Zona (1D)**")
+                st.caption("Analisis tren harian parameter permukaan, meteorologi, dan perbandingan antar zona sedimen.")
         return
 
     stat = os.stat(active_path)
@@ -607,7 +642,7 @@ def main() -> None:
         "Grafik Time-Series & Zona (1D)",
     ]
     with st.container(gap="small"):
-        title_text = f"GLM-AED Output Explorer — {lake_name}" if lake_name else "GLM-AED Output Explorer"
+        title_text = f"GLM Dashboard — {lake_name}" if lake_name else "GLM Dashboard"
         st.title(title_text, anchor=False)
         st.caption(
             f"{source_name} · {filtered_time.min().strftime('%Y-%m-%d')} s/d {filtered_time.max().strftime('%Y-%m-%d')} ({len(filtered_time)} timestep)"
