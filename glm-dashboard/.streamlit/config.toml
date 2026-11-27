@@ -1,6 +1,6 @@
-[server]
-# Maksimum ukuran upload file (dalam MB) — 5120 MB = 5 GB
-maxUploadSize = 5120
+# Aktifkan bagian di bawah ini jika menjalankan di lokal/VPS dan butuh batas upload > 200 MB:
+# [server]
+# maxUploadSize = 5120
 
 [theme]
 font = "'Geist':https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap"
