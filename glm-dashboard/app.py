@@ -327,14 +327,13 @@ def persist_upload_temporarily(uploaded_file: Any) -> str:
 def load_glm_metadata(file_path: str, file_sig: str) -> Dict[str, Any]:
     """
     Load only metadata, time axis, and z-depths from a GLM-AED output.nc file.
-    Uses mmap=True and copies only required arrays so 1 GB+ files don't exhaust RAM.
+    Uses mmap=True and copies only required arrays so large files don't exhaust RAM.
     """
     with netcdf_file(file_path, mmap=True) as nc:
         if "time" not in nc.variables:
             raise ValueError("Variabel 'time' tidak ditemukan di dalam file NetCDF.")
-        time_var = nc.variables["time"]
-        time_units = decode_attr(getattr(time_var, "_attributes", {}).get("units", ""))
-        time_index = parse_glm_time(np.array(time_var.data, dtype=float), time_units)
+        time_units = decode_attr(getattr(nc.variables["time"], "_attributes", {}).get("units", ""))
+        time_index = parse_glm_time(np.array(nc.variables["time"].data, dtype=float), time_units)
 
         classes = classify_variables(nc)
         catalog_df = build_variable_catalog(nc, classes)
@@ -348,8 +347,7 @@ def load_glm_metadata(file_path: str, file_sig: str) -> Dict[str, Any]:
         var_attrs: Dict[str, Dict[str, str]] = {}
         target_vars = set(classes["2d"] + classes["1d"] + classes["zone"])
         for name in target_vars:
-            v = nc.variables[name]
-            attrs = getattr(v, "_attributes", {})
+            attrs = getattr(nc.variables[name], "_attributes", {})
             var_attrs[name] = {
                 "units": decode_attr(attrs.get("units", "-")),
                 "long_name": decode_attr(attrs.get("long_name", name)),

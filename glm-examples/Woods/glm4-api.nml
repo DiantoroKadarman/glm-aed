@@ -259,7 +259,7 @@
 /
 
 !-------------------------------------------------------------------------------
-! 13. ZONA SEDIMEN & PANAS DASAR DANAU (&sediment)
+! 13. ZONA SEDIMEN & PANAS DASAR DANAU (&sediment) / (Benthic Mode)
 ! Mengatur suhu tanah di dasar danau serta pembagian zona kedalaman sedimen.
 !-------------------------------------------------------------------------------
 &sediment
